@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   BookOpen, Clock, MessageCircle, Lightbulb, ChevronRight, ChevronLeft,
   User, Globe, Star, Info, MapPin, ShoppingBag, Heart, Briefcase, 
@@ -7,8 +7,41 @@ import {
 
 const App = () => {
   const [activeModule, setActiveModule] = useState(0);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
 
-  // Database completa de 600 situações organizada em 15 módulos (4 cards x 10 itens = 40 por módulo)
+  // Função para monitorar o scroll e mostrar o footer apenas no final
+  useEffect(() => {
+    const handleScroll = () => {
+      const windowHeight = window.innerHeight;
+      const documentHeight = document.documentElement.scrollHeight;
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      
+      // Ativa o footer quando o usuário estiver a menos de 100px do fundo
+      if (scrollTop + windowHeight >= documentHeight - 100) {
+        setIsFooterVisible(true);
+      } else {
+        setIsFooterVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    // Checagem inicial
+    handleScroll();
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [activeModule]); // Re-calcula se mudar de módulo (pois a altura do conteúdo muda)
+
+  // Função para trocar de página e rolar para o topo
+  const handlePageChange = (newIndex) => {
+    setActiveModule(newIndex);
+    setIsFooterVisible(false); // Esconde durante a transição
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  };
+
+  // Database completa de 600 situações (15 módulos x 4 cards x 10 itens)
   const modules = useMemo(() => [
     {
       id: 1, title: "Módulo 1 — O Início", subtitle: "Greetings & Basics", color: "bg-blue-500", icon: <Globe />,
@@ -810,7 +843,7 @@ const App = () => {
   const currentModule = modules[activeModule];
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-8 font-sans pb-32">
+    <div className="min-h-screen bg-slate-100 p-4 md:p-8 font-sans pb-40 md:pb-64">
       {/* Header Interativo */}
       <header className="max-w-7xl mx-auto mb-10 text-center">
         <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-sm mb-4">
@@ -825,8 +858,8 @@ const App = () => {
         {modules.map((mod, idx) => (
           <button
             key={mod.id}
-            onClick={() => setActiveModule(idx)}
-            className={`shrink-0 px-6 py-4 rounded-3xl font-bold transition-all flex flex-col items-center gap-2 border-2 ${
+            onClick={() => handlePageChange(idx)}
+            className={`flex-shrink-0 px-6 py-4 rounded-3xl font-bold transition-all flex flex-col items-center gap-2 border-2 ${
               activeModule === idx 
               ? `${mod.color} text-white border-white shadow-xl scale-105` 
               : "bg-white text-slate-400 border-slate-100 hover:border-blue-200"
@@ -883,11 +916,11 @@ const App = () => {
         </div>
       </main>
 
-      {/* Footer Floating Navigation */}
-      <footer className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-4xl bg-white/80 backdrop-blur-md p-4 rounded-full shadow-2xl border border-white flex justify-between items-center px-8 z-50">
+      {/* Footer Floating Navigation - Agora com visibilidade condicional baseada no scroll */}
+      <footer className={`fixed bottom-0 left-0 right-0 md:bottom-6 md:left-1/2 md:-translate-x-1/2 w-full md:w-[90%] max-w-4xl bg-white/90 backdrop-blur-md p-4 md:rounded-full shadow-[0_-10px_20px_rgba(0,0,0,0.05)] md:shadow-2xl border-t md:border border-white/50 flex justify-between items-center px-8 z-50 transition-all duration-500 transform ${isFooterVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-10 pointer-events-none'}`}>
         <button 
           disabled={activeModule === 0}
-          onClick={() => setActiveModule(prev => prev - 1)}
+          onClick={() => handlePageChange(activeModule - 1)}
           className="p-3 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-20 transition-all active:scale-95"
         >
           <ChevronLeft size={28} />
@@ -908,7 +941,7 @@ const App = () => {
 
         <button 
           disabled={activeModule === modules.length - 1}
-          onClick={() => setActiveModule(prev => prev + 1)}
+          onClick={() => handlePageChange(activeModule + 1)}
           className="p-3 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-20 transition-all active:scale-95"
         >
           <ChevronRight size={28} />
